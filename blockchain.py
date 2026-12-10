@@ -1,29 +1,44 @@
 
 import hashlib
+from decimal import Decimal, InvalidOperation
 
-# SHA-256 Hash berechnen
+
+# ==========================================
+# 1. HASHFUNKTION
+# ==========================================
+
 def berechne_hash(daten):
     return hashlib.sha256(
         daten.encode("utf-8")
     ).hexdigest()
 
 
-# Betrag vom Nutzer einlesen
+# ==========================================
+# 2. BETRAG EINGEBEN
+# ==========================================
+
 def betrag_eingeben(frage):
     while True:
-        eingabe = input(frage).replace(",", ".")
         try:
-            betrag = float(eingabe)
-            if betrag < 0:
-                print("Bitte einen positiven Betrag eingeben.")
+            eingabe = input(frage).replace(",", ".")
+            betrag = Decimal(eingabe)
+
+            if not betrag.is_finite() or betrag < 0:
+                print("Bitte einen gültigen Betrag eingeben.")
                 continue
+
             return f"{betrag:.2f}"
-        except ValueError:
+
+        except InvalidOperation:
             print("Ungültige Eingabe! Bitte eine Zahl eingeben.")
 
 
-# Block erstellen
+# ==========================================
+# 3. BLOCK ERSTELLEN
+# ==========================================
+
 def erstelle_block(nummer, daten, vorheriger_hash):
+
     eigener_hash = berechne_hash(
         daten + vorheriger_hash
     )
@@ -36,57 +51,226 @@ def erstelle_block(nummer, daten, vorheriger_hash):
     }
 
 
-# Blockchain überprüfen
-def blockchain_pruefen(blockchain):
-    print("\n========== BLOCKCHAIN-PRÜFUNG ==========")
+# ==========================================
+# 4. HASHWERTE ANZEIGEN
+# ==========================================
 
-    vorheriger_hash = "0" * 64
-    alles_gueltig = True
+def blockchain_anzeigen(blockchain):
+
+    print("\n======================================")
+    print("       DEINE BLOCKCHAIN")
+    print("======================================")
 
     for block in blockchain:
 
-        # Vorherigen Hash kontrollieren
+        print(f"\nBLOCK {block['nummer']}")
+        print("--------------------------------------")
+
+        print("Transaktion:", block["daten"])
+
+        print("\nVorheriger Hash:")
+        print(block["vorheriger_hash"])
+
+        print("\nEigener Hash:")
+        print(block["hash"])
+
+
+# ==========================================
+# 5. BLOCKCHAIN ÜBERPRÜFEN
+# ==========================================
+
+def blockchain_pruefen(blockchain):
+
+    print("\n======================================")
+    print("       BLOCKCHAIN-PRÜFUNG")
+    print("======================================")
+
+    alles_gueltig = True
+    vorheriger_hash = "0" * 64
+
+    for block in blockchain:
+
+        nummer = block["nummer"]
+
+        # Vorherigen Hash überprüfen
         if block["vorheriger_hash"] != vorheriger_hash:
-            print(f"BLOCK {block['nummer']}: UNGÜLTIG")
-            print("Fehler: Vorheriger Hash stimmt nicht!")
+
+            print(f"\nBLOCK {nummer}: UNGÜLTIG")
+            print("Vorheriger Hash stimmt nicht überein!")
+
             alles_gueltig = False
 
-        # Eigenen Hash kontrollieren
+        # Eigenen Hash neu berechnen
         neuer_hash = berechne_hash(
             block["daten"] + block["vorheriger_hash"]
         )
 
         if neuer_hash != block["hash"]:
-            print(f"BLOCK {block['nummer']}: UNGÜLTIG")
-            print("Fehler: Daten wurden verändert!")
-            alles_gueltig = False
-        elif block["vorheriger_hash"] == vorheriger_hash:
-            print(f"BLOCK {block['nummer']}: GÜLTIG")
 
-        # Berechneten Hash als Grundlage für
-        # den nächsten Block verwenden
+            print(f"\nBLOCK {nummer}: UNGÜLTIG")
+            print("Daten oder Hash wurden verändert!")
+
+            alles_gueltig = False
+
+        elif block["vorheriger_hash"] == vorheriger_hash:
+
+            print(f"\nBLOCK {nummer}: GÜLTIG")
+
+        # Berechneten Hash für Folgeblock verwenden
         vorheriger_hash = neuer_hash
 
-    print("\n========================================")
+    print("\n======================================")
 
     if alles_gueltig:
         print("ERGEBNIS: BLOCKCHAIN IST GÜLTIG!")
     else:
         print("ERGEBNIS: MANIPULATION ERKANNT!")
-        print("Die Blockchain ist NICHT mehr gültig.")
+        print("BLOCKCHAIN IST NICHT MEHR GÜLTIG.")
 
     return alles_gueltig
 
 
 # ==========================================
-# HAUPTPROGRAMM
+# 6. MANIPULATION
 # ==========================================
 
-print("====================================")
-print("       BLOCKCHAIN-EXPERIMENT")
-print("====================================")
+def block_manipulieren(blockchain):
 
-print("\nLege selbst die Transaktionsbeträge fest!")
+    print("\n======================================")
+    print("       MANIPULATIONSEXPERIMENT")
+    print("======================================")
+
+    nummer = input(
+        "\nWelchen Block möchtest du verändern (1-3)? "
+    )
+
+    if nummer not in ["1", "2", "3"]:
+        print("Ungültige Blocknummer!")
+        return
+
+    index = int(nummer) - 1
+    block = blockchain[index]
+
+    print("\nBisherige Transaktion:")
+    print(block["daten"])
+
+    # Ursprüngliche Werte speichern
+    alter_hash = block["hash"]
+    alter_verweis = block["vorheriger_hash"]
+
+    neuer_betrag = betrag_eingeben(
+        "\nWelchen neuen Betrag möchtest du einsetzen? "
+    )
+
+    # Transaktionsdaten verändern
+    empfaenger = [
+        "Ben",
+        "Chris",
+        "Dana"
+    ]
+
+    sender = [
+        "Anna",
+        "Ben",
+        "Chris"
+    ]
+
+    block["daten"] = (
+        f"{sender[index]} zahlt "
+        f"{empfaenger[index]} {neuer_betrag} Euro"
+    )
+
+    # Neuen Hash berechnen, aber nicht speichern!
+    neuer_hash = berechne_hash(
+        block["daten"] + block["vorheriger_hash"]
+    )
+
+    # --------------------------------------
+    # VERGLEICH DER HASHWERTE
+    # --------------------------------------
+
+    print("\n======================================")
+    print("       HASHWERT-VERGLEICH")
+    print("======================================")
+
+    print("\nVeränderter Block:", nummer)
+
+    print("\nALTER HASHWERT:")
+    print(alter_hash)
+
+    print("\nNEU BERECHNETER HASHWERT:")
+    print(neuer_hash)
+
+    if alter_hash != neuer_hash:
+        print("\nERGEBNIS: HASHWERTE SIND UNTERSCHIEDLICH!")
+    else:
+        print("\nERGEBNIS: HASHWERTE SIND IDENTISCH!")
+
+    # --------------------------------------
+    # VORHERIGEN BLOCK ANZEIGEN
+    # --------------------------------------
+
+    if index > 0:
+
+        print("\n======================================")
+        print("       VORHERIGER BLOCK")
+        print("======================================")
+
+        vorheriger_block = blockchain[index - 1]
+
+        print("Block:", vorheriger_block["nummer"])
+        print("Hashwert:")
+        print(vorheriger_block["hash"])
+
+    else:
+        print("\nBlock 1 ist der Startblock.")
+
+    # --------------------------------------
+    # NACHFOLGENDEN BLOCK ANZEIGEN
+    # --------------------------------------
+
+    if index < len(blockchain) - 1:
+
+        print("\n======================================")
+        print("       NACHFOLGENDER BLOCK")
+        print("======================================")
+
+        naechster_block = blockchain[index + 1]
+
+        print("Block:", naechster_block["nummer"])
+
+        print("\nGespeicherter vorheriger Hash:")
+        print(naechster_block["vorheriger_hash"])
+
+        print("\nEigener Hash des Folgeblocks:")
+        print(naechster_block["hash"])
+
+        print("\nStimmt der Verweis mit dem neuen Hash überein?")
+
+        if naechster_block["vorheriger_hash"] == neuer_hash:
+            print("JA")
+        else:
+            print("NEIN! HASH-VERKETTUNG UNGÜLTIG!")
+
+    else:
+        print("\nEs gibt keinen nachfolgenden Block.")
+
+    # --------------------------------------
+    # GESAMTE BLOCKCHAIN PRÜFEN
+    # --------------------------------------
+
+    blockchain_pruefen(blockchain)
+
+
+# ==========================================
+# 7. HAUPTPROGRAMM
+# ==========================================
+
+print("======================================")
+print("       BLOCKCHAIN-EXPERIMENT")
+print("======================================")
+
+print("\nLege deine eigenen Transaktionsbeträge fest!")
 
 betrag1 = betrag_eingeben(
     "Anna zahlt Ben wie viel Euro? "
@@ -101,79 +285,41 @@ betrag3 = betrag_eingeben(
 )
 
 
-# Drei Blöcke erstellen
+# Startwert
 start_hash = "0" * 64
 
+
+# Drei Blöcke erstellen
 block1 = erstelle_block(
-    1, f"Anna zahlt Ben {betrag1} Euro", start_hash
+    1,
+    f"Anna zahlt Ben {betrag1} Euro",
+    start_hash
 )
 
 block2 = erstelle_block(
-    2, f"Ben zahlt Chris {betrag2} Euro", block1["hash"]
+    2,
+    f"Ben zahlt Chris {betrag2} Euro",
+    block1["hash"]
 )
 
 block3 = erstelle_block(
-    3, f"Chris zahlt Dana {betrag3} Euro", block2["hash"]
+    3,
+    f"Chris zahlt Dana {betrag3} Euro",
+    block2["hash"]
 )
+
 
 blockchain = [block1, block2, block3]
 
 
-# Blockchain anzeigen
-print("\n========== DEINE BLOCKCHAIN ==========")
+# Hashwerte aller Blöcke anzeigen
+blockchain_anzeigen(blockchain)
 
-for block in blockchain:
-    print(f"\nBlock {block['nummer']}")
-    print("Daten:", block["daten"])
-    print("Hash:", block["hash"][:20] + "...")
-    
-# Erste Überprüfung
-print("\nErste Überprüfung:")
+
+# Ursprüngliche Blockchain überprüfen
+print("\nURSPRÜNGLICHE KONTROLLE:")
 blockchain_pruefen(blockchain)
 
 
-# ==========================================
-# MANIPULATIONSEXPERIMENT
-# ==========================================
-
-print("\n========== MANIPULATIONSTEST ==========")
-
-print("Du kannst jetzt einen Block verändern.")
-
-nummer = input(
-    "Welchen Block möchtest du verändern (1-3)? "
-)
-
-if nummer in ["1", "2", "3"]:
-
-    block = blockchain[int(nummer) - 1]
-
-    print("\nBisherige Transaktion:")
-    print(block["daten"])
-
-    neuer_betrag = betrag_eingeben(
-        "Welchen neuen Betrag möchtest du einsetzen? "
-    )
-
-    # Nur die Daten verändern!
-    # Der gespeicherte Hash bleibt unverändert.
-    if block["nummer"] == 1:
-        block["daten"] = (
-            f"Anna zahlt Ben {neuer_betrag} Euro"
-        )
-    elif block["nummer"] == 2:
-        block["daten"] = (
-            f"Ben zahlt Chris {neuer_betrag} Euro"
-        )
-    else:
-        block["daten"] = (
-            f"Chris zahlt Dana {neuer_betrag} Euro"
-        )
-
-    print("\nTransaktion wurde geändert!")
-
-    # Erneute Überprüfung
-    blockchain_pruefen(blockchain)
-
-else:
-    print("Ungültige Blocknummer!")
+# Manipulation durchführen
+block_manipulieren(blockchain)
