@@ -51,7 +51,7 @@ Es werden keine zusätzlichen externen Python-Bibliotheken benötigt.
 
 ## Hinweis
 
-Dieses Programm stellt eine vereinfachte Simulation einer Blockchain dar. Es veranschaulicht insbesondere die Hashberechnung und Hash-Verkettung. Funktionen realer Blockchains wie dezentrale Netzwerke, Konsensverfahren oder Proof of Work sind nicht implementiert.
+Dieses Programm stellt eine vereinfachte Simulation einer Blockchain dar. Es veranschaulicht insbesondere die Hashberechnung und Hash-Verkettung. Funktionen realer Blockchains wie dezentrale Netzwerke, Konsensverfahren oder Proof of Work sind nicht implementiert. Außerdem wurde dieses Projekt mithilfe von KI erstellt, da ich persönlich noch nicht auf einem so hohen Python Stand bin!
 
 ## Hintergrund
 
